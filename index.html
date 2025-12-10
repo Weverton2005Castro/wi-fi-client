@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avalie nosso Restaurante</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #333;
+    }
+
+    .card {
+      background: white;
+      padding: 40px 30px;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      text-align: center;
+      max-width: 420px;
+      width: 90%;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+
+    p {
+      margin: 0 0 20px;
+      color: #666;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    .stars {
+      margin: 30px 0 10px;
+      font-size: 48px;
+      cursor: pointer;
+    }
+
+    .star {
+      transition: 0.2s;
+    }
+
+    .star:hover,
+    .star.selected {
+      color: #ffd700;
+      transform: scale(1.2);
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 14px 40px;
+      font-size: 18px;
+      font-weight: 600;
+      border: none;
+      border-radius: 50px;
+      background: #667eea;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #5a6fd8;
+      transform: translateY(-3px);
+    }
+
+    .loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .obrigado {
+      display: none;
+      animation: fadeIn 0.8s forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+    <h1>Como está nosso Restaurante?</h1>
+    <p>Sua opinião é muito importante!</p>
+
+    <!-- NOVOS CAMPOS -->
+    <label for="nome" style="display:block; text-align:left; margin-top:15px; font-weight:600; color:#444;">
+      Nome
+    </label>
+    <input type="text" id="nome" placeholder="Seu nome">
+
+    <label for="email" style="display:block; text-align:left; margin-top:15px; font-weight:600; color:#444;">
+      E-mail
+    </label>
+    <input type="email" id="email" placeholder="Seu e-mail">
+
+    <label for="whatsapp" style="display:block; text-align:left; margin-top:15px; font-weight:600; color:#444;">
+      WhatsApp
+    </label>
+    <input type="text" id="whatsapp" placeholder="(00) 00000-0000">
+
+    <label for="aniversario" style="display:block; text-align:left; margin-top:15px; font-weight:600; color:#444;">
+      Aniversário
+    </label>
+    <input type="date" id="aniversario">
+
+
+    <div class="stars" id="stars">
+      <span class="star" data-value="1">★</span>
+      <span class="star" data-value="2">★</span>
+      <span class="star" data-value="3">★</span>
+      <span class="star" data-value="4">★</span>
+      <span class="star" data-value="5">★</span>
+    </div>
+
+    <div id="formulario">
+      <button id="enviar">Avaliar e conectar com wi-fi</button>
+      <button
+        onclick="window.location.href='https://www.google.com/maps/place/THE+CHEF-+CHURASCARIA+RECIFE/@-3.1145173,-60.0162548,1060m/data=!3m1!1e3!4m8!3m7!1s0x926c057983374eff:0xfec77fb685f40650!8m2!3d-3.1145173!4d-60.0136799!9m1!1b1!16s%2Fg%2F11ygr5388b?entry=ttu&g_ep=EgoyMDI1MTIwNy4wIKXMDSoASAFQAw%3D%3D' ">
+        Nos avalie no maps também</button>
+    </div>
+
+    <div id="obrigado" class="obrigado">
+      <h2>Obrigado pela avaliação! 🎉</h2>
+      <p>Redirecionando para o Wi-Fi liberado...</p>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <script>
+    // === FIREBASE ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyCkdLAK6wCuf8VX8LPyDrSOn5NATBYLLTU",
+      authDomain: "colagem-6386b.firebaseapp.com",
+      projectId: "colagem-6386b",
+      storageBucket: "colagem-6386b.firebasestorage.app",
+      messagingSenderId: "782577772018",
+      appId: "1:782577772018:web:8fba64e41e00321ea7376b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const stars = document.querySelectorAll('.star');
+    const btn = document.getElementById('enviar');
+    const formulario = document.getElementById('formulario');
+    const obrigado = document.getElementById('obrigado');
+
+    let notaSelecionada = 0;
+
+    // Seleção de estrelas
+    stars.forEach(star => {
+      star.addEventListener('click', () => {
+        notaSelecionada = star.dataset.value;
+        stars.forEach(s => {
+          s.classList.remove('selected');
+          if (s.dataset.value <= notaSelecionada) s.classList.add('selected');
+        });
+      });
+    });
+
+    // Hash único
+    async function gerarHashUnico() {
+      const ua = navigator.userAgent;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.textBaseline = "top";
+      ctx.font = "14px 'Arial'";
+      ctx.fillText("wifi fingerprint", 2, 2);
+      const fingerprint = canvas.toDataURL();
+
+      const texto = ua + fingerprint + navigator.language + screen.width + screen.height;
+      const buffer = new TextEncoder().encode(texto);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Verifica se já avaliou
+    async function jaAvaliou() {
+      const hash = await gerarHashUnico();
+      const docRef = db.collection('avaliacoes').doc(hash);
+      const doc = await docRef.get();
+      return doc.exists;
+    }
+
+    // Salvar avaliação com novos campos
+    async function salvarAvaliacao() {
+      const hash = await gerarHashUnico();
+
+      await db.collection('avaliacoes').doc(hash).set({
+        nome: document.getElementById('nome').value || "",
+        email: document.getElementById('email').value || "",
+        whatsapp: document.getElementById('whatsapp').value || "",
+        aniversario: document.getElementById('aniversario').value || "",
+        nota: parseInt(notaSelecionada),
+        data: new Date().toISOString(),
+        userAgent: navigator.userAgent
+      });
+    }
+
+    // Auto-detectar avaliação anterior
+    window.addEventListener('load', async () => {
+      const jaFez = await jaAvaliou();
+      if (jaFez) {
+        obrigado.style.display = 'block';
+        formulario.style.display = 'none';
+        setTimeout(() => {
+          window.location.href = "http://192.168.1.1:4040/wifi-liberado";
+        }, 2000);
+      }
+    });
+
+    // Clique no botão
+    btn.addEventListener('click', async () => {
+
+      if (notaSelecionada === 0) {
+        alert("Escolha de 1 a 5 estrelas ⭐");
+        return;
+      }
+
+      btn.classList.add('loading');
+      btn.textContent = "Enviando...";
+
+      try {
+        await salvarAvaliacao();
+
+        formulario.style.display = 'none';
+        obrigado.style.display = 'block';
+
+        setTimeout(() => {
+          window.location.href = "http://192.168.1.1:4040/wifi-liberado";
+        }, 2000);
+
+      } catch (e) {
+        alert("Erro ao enviar avaliação.");
+        btn.classList.remove('loading');
+        btn.textContent = "Avaliar e conectar com wi-fi";
+      }
+    });
+  </script>
+
+</body>
+
+</html>
